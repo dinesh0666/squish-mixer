@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fidget Spinner 3D</title><meta name="description" content="A 3D fidget spinner you can flick, with several models and a custom builder."><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+#v{width:min(100%,54vh);aspect-ratio:1;touch-action:none;cursor:grab;display:block;margin:0 auto}
+.stat{font:600 20px Fraunces,Georgia,serif;margin:4px 0 8px}.stat small{font:500 13px Nunito,sans-serif;opacity:.7}
+.pan{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;text-align:left;max-width:420px;margin:10px auto;font-weight:800;font-size:13px}
+.pan input[type=range]{width:100%;accent-color:var(--ink)}.pan input[type=color]{width:100%;height:34px;border:0;background:none;padding:0}
+.pan[hidden]{display:none}
+</style></head><body><a class="back" href="index.html">← Games</a><main style="padding-top:44px"><h2>Fidget Spinner</h2>
+<canvas id="v" aria-label="3D fidget spinner"></canvas>
+<div class="stat"><span id="rpm">0</span> RPM <small>· best <span id="best">0</span></small></div>
+<div class="row" id="models"></div>
+<div class="pan" id="cu" hidden>
+<label>Lobes <input id="n" type="range" min="2" max="8" step="1"></label>
+<label>Arm length <input id="L" type="range" min=".7" max="1.4" step=".01"></label>
+<label>Lobe size <input id="a" type="range" min=".22" max=".6" step=".01"></label>
+<label>Thickness <input id="t" type="range" min=".08" max=".3" step=".01"></label>
+<label>Body colour <input id="body" type="color"></label>
+<label>Weights colour <input id="acc" type="color"></label>
+<button id="rnd" style="grid-column:1/3">Randomise</button></div>
+<div class="row"><button id="boost">Boost</button><button id="mute">Sound on</button></div>
+<p style="opacity:.7;margin:6px">Drag around the spinner and let go to flick it.</p></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#v'),rend=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),mob=matchMedia('(pointer:coarse)').matches,TAU=Math.PI*2;
+rend.setSize(mob?640:800,mob?640:800,false);rend.outputEncoding=THREE.sRGBEncoding;rend.toneMapping=THREE.ACESFilmicToneMapping;rend.toneMappingExposure=.8;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,50);cam.position.set(0,0,7.4);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8878aa,.5));const sun=new THREE.DirectionalLight(0xffffff,1);sun.position.set(-3,4,5);scene.add(sun);
+{const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(20,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y*.5+.5;gl_FragColor=vec4(mix(vec3(.3,.3,.45),vec3(.95,.97,1.),h),1.);}'})));
+[[-8,6,8,10,6],[9,4,6,6,10],[0,10,-8,12,5]].forEach(q=>{const b=new THREE.Mesh(new THREE.PlaneGeometry(q[3],q[4]),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));b.position.set(q[0],q[1],q[2]);b.lookAt(0,0,0);es.add(b)});
+const rt=new THREE.WebGLCubeRenderTarget(256);new THREE.CubeCamera(.1,50,rt).update(rend,es);scene.environment=rt.texture}
+const tilt=new THREE.Group(),pivot=new THREE.Group(),blur=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+blur.position.z=-.3;tilt.add(pivot,blur);scene.add(tilt);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const presets={Classic:{n:3,L:1,a:.5,c:.42,t:.16,body:'#2f6bff',acc:'#ffd23f'},Quad:{n:4,L:1,a:.42,c:.4,t:.14,body:'#e63946',acc:'#f1faee'},Star:{n:5,L:1.05,a:.3,c:.4,t:.12,body:'#7b2ff7',acc:'#ffffff'},Hex:{n:6,L:1,a:.27,c:.45,t:.12,body:'#0fb98d',acc:'#222222'}};
+let saved=null;try{saved=JSON.parse(ls.get('spinner-custom'))}catch(e){}
+const custom=Object.assign({n:3,L:1,a:.45,c:.4,t:.15,body:'#ff4d8d',acc:'#ffe14d'},saved);presets.Custom=custom;
+let cur='Classic',sp;
+function outline(m){const p=[],P=8;for(let s=0;s<360;s++){const th=s/360*TAU;let sum=Math.pow(m.c,P);for(let i=0;i<m.n;i++){const d=th-i/m.n*TAU,sn=m.L*Math.sin(d);if(Math.abs(sn)<m.a)sum+=Math.pow(Math.max(0,m.L*Math.cos(d)+Math.sqrt(m.a*m.a-sn*sn)),P)}const r=Math.pow(sum,1/P);p.push(new THREE.Vector2(Math.cos(th)*r,Math.sin(th)*r))}return p}
+function build(){const m=presets[cur];if(sp){pivot.remove(sp);sp.traverse(o=>o.geometry&&o.geometry.dispose())}
+ sp=new THREE.Group();const sh=new THREE.Shape(outline(m)),hr=m.a*.62;
+ for(let i=0;i<m.n;i++){const a=i/m.n*TAU,h=new THREE.Path();h.absarc(Math.cos(a)*m.L,Math.sin(a)*m.L,hr,0,TAU,true);sh.holes.push(h)}
+ const ch=new THREE.Path();ch.absarc(0,0,.2,0,TAU,true);sh.holes.push(ch);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:m.t,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:4,curveSegments:48});g.translate(0,0,-m.t/2);
+ sp.add(new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:m.body,metalness:.5,roughness:.28,clearcoat:1})));
+ const wm=new THREE.MeshPhysicalMaterial({color:m.acc,metalness:1,roughness:.22}),steel=new THREE.MeshStandardMaterial({color:0xdadde6,metalness:1,roughness:.18});
+ const cyl=(r,len,x,y,mat)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,40),mat);c.rotation.x=Math.PI/2;c.position.set(x,y,0);sp.add(c)};
+ for(let i=0;i<m.n;i++){const a=i/m.n*TAU;cyl(hr*.96,m.t+.08,Math.cos(a)*m.L,Math.sin(a)*m.L,wm)}
+ cyl(.22,m.t+.14,0,0,steel);cyl(.1,m.t+.2,0,0,wm);pivot.add(sp);
+ blur.scale.setScalar(m.L+m.a);blur.material.color.set(m.body)}
+let ang=0,w=0,drag=0,lastA=0,lastT=0,seg=0,muted=false,best=+ls.get('spinner-best')||0,ac,osc,og;
+function audio(){if(ac){ac.resume();return}ac=new (window.AudioContext||window.webkitAudioContext)();osc=ac.createOscillator();osc.type='sawtooth';const f=ac.createBiquadFilter();f.frequency.value=900;og=ac.createGain();og.gain.value=0;osc.connect(f).connect(og).connect(ac.destination);osc.start()}
+function tick(){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='square';o.frequency.value=1100;g.gain.setValueAtTime(.03,n);g.gain.exponentialRampToValueAtTime(.001,n+.03);o.connect(g).connect(ac.destination);o.start();o.stop(n+.04)}
+const pa=e=>{const b=cv.getBoundingClientRect();return Math.atan2(-(e.clientY-b.top-b.height/2),e.clientX-b.left-b.width/2)};
+cv.onpointerdown=e=>{audio();cv.setPointerCapture(e.pointerId);drag=1;lastA=pa(e);lastT=performance.now()};
+cv.onpointermove=e=>{if(!drag)return;const a=pa(e),t=performance.now();let d=a-lastA;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;const dt=Math.max(.008,(t-lastT)/1000);ang+=d;w=w*.6+Math.max(-90,Math.min(90,d/dt))*.4;lastA=a;lastT=t};
+cv.onpointerup=cv.onpointercancel=()=>drag=0;
+$('#boost').onclick=()=>{audio();w+=(w<0?-1:1)*28};
+$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+let T0=performance.now(),rt0=0;
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-T0)/1000);T0=t;const m=presets[cur];
+ if(drag){if(t-lastT>60)w*=.8}else{ang+=w*dt;const s=Math.sign(w);w-=s*Math.min(Math.abs(w),.3*dt);w*=Math.exp(-.28*dt)}
+ const aw=Math.abs(w),f=Math.min(1,aw/30);pivot.rotation.z=ang;
+ tilt.rotation.set(-.4+Math.sin(t/180)*.035*f+Math.sin(t/2600)*.05,Math.sin(t/2200)*.12+Math.cos(t/150)*.03*f,0);
+ blur.material.opacity=Math.min(.5,aw/60);
+ const k=Math.floor(ang/(TAU/m.n));if(k!==seg){seg=k;if(aw<20&&aw>.3)tick()}
+ if(og)og.gain.setTargetAtTime(muted?0:Math.min(.08,aw/260),ac.currentTime,.05),osc.frequency.setTargetAtTime(50+aw*5,ac.currentTime,.05);
+ if(t-rt0>100){rt0=t;const r=Math.round(aw*60/TAU);$('#rpm').textContent=r;if(r>best){best=r;$('#best').textContent=r;ls.set('spinner-best',r)}}
+ rend.render(scene,cam)}
+$('#best').textContent=best;
+const box=$('#models');Object.keys(presets).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{cur=k;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));$('#cu').hidden=k!='Custom';sync();build()};if(k==cur)b.classList.add('on');box.append(b)});
+const keys=['n','L','a','t','body','acc'];function sync(){keys.forEach(k=>$('#'+k).value=custom[k])}
+keys.forEach(k=>$('#'+k).oninput=e=>{custom[k]=e.target.type=='color'?e.target.value:+e.target.value;ls.set('spinner-custom',JSON.stringify(custom));if(cur=='Custom')build()});
+$('#rnd').onclick=()=>{const r=(a,b)=>a+Math.random()*(b-a),h=()=>'#'+[0,0,0].map(()=>(r(40,255)|0).toString(16).padStart(2,'0')).join('');Object.assign(custom,{n:2+(Math.random()*7|0),L:+r(.8,1.3).toFixed(2),a:+r(.25,.55).toFixed(2),t:+r(.1,.25).toFixed(2),body:h(),acc:h()});ls.set('spinner-custom',JSON.stringify(custom));sync();build()};
+build();requestAnimationFrame(frame);
+</script><script src="bg.js" data-mode="still"></script></body></html>

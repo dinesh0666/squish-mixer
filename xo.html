@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>X &amp; O</title><meta name="description" content="Tic-tac-toe with friend, easy and unbeatable modes."><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<style>
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(86vw,360px);margin:18px auto}
+.cell{aspect-ratio:1;border-radius:22px;padding:14px;box-shadow:0 6px 14px #0002}
+.cell svg{width:100%;height:100%;fill:none;stroke-width:7;stroke-linecap:round}
+.cell path,.cell circle{stroke-dasharray:1;stroke-dashoffset:1;animation:dr .45s ease-out forwards}
+.X path{stroke:#e62e4d}.O circle{stroke:#1e5ac8}@keyframes dr{to{stroke-dashoffset:0}}
+.cell.w{animation:pop .6s ease-in-out infinite alternate;border-color:var(--ink)}@keyframes pop{to{transform:scale(1.07)}}
+.sc{display:flex;justify-content:center;gap:12px;margin-top:14px}.sc div{background:var(--card);border:2px solid var(--rim);border-radius:18px;padding:8px 16px;min-width:76px}
+.sc b{display:block;font:600 26px Fraunces,Georgia,serif}#st{font:600 24px Fraunces,Georgia,serif;min-height:36px;margin:16px 0 0}
+</style></head><body><a class="back" href="index.html">← Games</a><main><h2>X &amp; O</h2>
+<div class="row" id="modes"><button data-m="2p">Friend</button><button data-m="easy">Easy AI</button><button data-m="hard" class="on">Hard AI</button></div>
+<div id="st"></div><div class="board" id="b"></div>
+<div class="row"><button id="nr">Next round</button></div>
+<div class="sc"><div><b id="sx">0</b>X</div><div><b id="sd">0</b>Draw</div><div><b id="so">0</b>O</div></div></main>
+<script>
+const $=s=>document.querySelector(s),B=$('#b'),L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],sc={X:0,O:0,D:0};
+let b,turn,over,mode='hard',first='O',ac,cells=[];
+function snd(f,t=.14){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(ac.destination);o.start();o.stop(n+t)}catch(e){}}
+const win=b=>L.find(l=>b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[0]]==b[l[2]]);
+function mm(b,p){const w=win(b);if(w)return{s:b[w[0]]=='O'?1:-1};if(b.every(Boolean))return{s:0};let best={s:p=='O'?-2:2};b.forEach((v,i)=>{if(v)return;b[i]=p;const r=mm(b,p=='O'?'X':'O');b[i]=0;if(p=='O'?r.s>best.s:r.s<best.s)best={s:r.s,i}});return best}
+const ai=()=>mode!='2p'&&turn=='O';
+function status(t){$('#st').textContent=t||(mode=='2p'?turn+"'s turn":ai()?'Thinking…':'Your turn (X)')}
+function reset(){first=first=='X'?'O':'X';b=Array(9).fill(0);turn=first;over=0;B.innerHTML='';cells=b.map((_,i)=>{const e=document.createElement('button');e.className='cell';e.setAttribute('aria-label','Cell '+(i+1));e.onclick=()=>play(i);B.append(e);return e});status();if(ai())setTimeout(aiMove,500)}
+function put(i){b[i]=turn;cells[i].classList.add(turn);cells[i].innerHTML=turn=='X'?'<svg viewBox="0 0 50 50"><path d="M10 10L40 40M40 10L10 40" pathLength="1"/></svg>':'<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="16" pathLength="1"/></svg>';snd(turn=='X'?520:390);const w=win(b);
+ if(w){over=1;w.forEach(k=>cells[k].classList.add('w'));sc[turn]++;status(turn+' wins!');[523,659,784].forEach((f,k)=>setTimeout(()=>snd(f,.25),k*110))}
+ else if(b.every(Boolean)){over=1;sc.D++;status('Draw')}else{turn=turn=='X'?'O':'X';status();if(ai())setTimeout(aiMove,450)}
+ $('#sx').textContent=sc.X;$('#so').textContent=sc.O;$('#sd').textContent=sc.D}
+function play(i){if(over||b[i]||ai())return;put(i)}
+function aiMove(){if(over)return;const e=b.map((v,i)=>v?-1:i).filter(i=>i>=0);put(mode=='easy'&&Math.random()<.5?e[Math.random()*e.length|0]:mm(b.slice(),'O').i)}
+document.querySelectorAll('#modes button').forEach(k=>k.onclick=()=>{mode=k.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x==k));sc.X=sc.O=sc.D=0;first='O';reset()});
+$('#nr').onclick=reset;reset();
+</script><script src="bg.js" data-mode="calm"></script></body></html>
