@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css"><title>Memory Match</title><meta name="description" content="Flip soft 3D cards and match the pairs.">
+<style>
+.g{display:grid;gap:10px;width:min(92vw,400px);margin:16px auto;perspective:900px}
+.c{aspect-ratio:1;position:relative;border:0;padding:0;background:none;border-radius:18px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.4,.5,1)}
+.c.f{transform:rotateY(180deg)}.c:active{transform:scale(.94)}.c.f:active{transform:rotateY(180deg)}
+.c i{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;font-style:normal}
+.bk{background:linear-gradient(135deg,#ff7aa8,#7a8cff);box-shadow:inset 0 0 0 3px #fff6,0 6px 12px #0003;color:#fff;font:600 28px Fraunces,Georgia,serif}
+.fr{transform:rotateY(180deg);background:var(--card);border:2px solid var(--rim);font-size:clamp(28px,10vw,46px)}
+.c.m .fr{background:#d8f6e5;border-color:#3cc58a;animation:ok .5s}@keyframes ok{40%{transform:rotateY(180deg) scale(1.15)}}
+.hud{display:flex;justify-content:center;gap:12px}.hud div{background:var(--card);border:2px solid var(--rim);border-radius:18px;padding:6px 16px;min-width:76px}.hud b{display:block;font:600 24px Fraunces,Georgia,serif}
+#msg{font:600 24px Fraunces,Georgia,serif;min-height:34px;margin-top:10px}
+.cf{position:fixed;top:-20px;font-size:24px;pointer-events:none;z-index:50;animation:fall 2.4s ease-in forwards}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style></head><body><a class="back" href="index.html">← Games</a><main><h2 style="margin:0">Memory Match</h2>
+<div class="row" id="lv"><button data-n="6" data-c="3">Easy</button><button data-n="8" data-c="4" class="on">Normal</button><button data-n="10" data-c="4">Hard</button></div>
+<div class="hud"><div><b id="mv">0</b>Moves</div><div><b id="tm">0</b>Seconds</div><div><b id="bt">-</b>Best moves</div></div>
+<div class="g" id="g"></div><div id="msg"></div><div class="row"><button id="again">New game</button></div></main>
+<script>
+const $=s=>document.querySelector(s),ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const E=['🍓','🍋','🫐','🥝','🍑','🍇','🥥','🍒','🍉','🍍','🥭','🍄'];let n=8,cols=4,first=null,lock=0,moves=0,left,t0=0,tick,ac;
+function snd(f,d=.14){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
+function deal(){clearInterval(tick);t0=0;first=null;lock=0;moves=0;left=n;$('#mv').textContent=0;$('#tm').textContent=0;$('#msg').textContent='';const b=ls.get('mm-'+n);$('#bt').textContent=b||'-';
+ const a=E.slice().sort(()=>Math.random()-.5).slice(0,n),d=[...a,...a].sort(()=>Math.random()-.5),g=$('#g');g.style.gridTemplateColumns='repeat('+cols+',1fr)';g.innerHTML='';
+ d.forEach((v,i)=>{const c=document.createElement('button');c.className='c';c.setAttribute('aria-label','Card '+(i+1));c.dataset.v=v;c.innerHTML='<i class="bk">?</i><i class="fr">'+v+'</i>';c.onclick=()=>flip(c);g.append(c)})}
+function flip(c){if(lock||c.classList.contains('f'))return;if(!t0){t0=Date.now();tick=setInterval(()=>$('#tm').textContent=(Date.now()-t0)/1000|0,500)}
+ c.classList.add('f');snd(500);if(!first){first=c;return}moves++;$('#mv').textContent=moves;
+ if(first.dataset.v==c.dataset.v){first.classList.add('m');c.classList.add('m');first=null;snd(784,.25);if(!--left)win()}
+ else{lock=1;const a=first;first=null;setTimeout(()=>{a.classList.remove('f');c.classList.remove('f');lock=0;snd(300,.1)},800)}}
+function win(){clearInterval(tick);const b=+ls.get('mm-'+n)||1e9,nb=moves<b;if(nb){ls.set('mm-'+n,moves);$('#bt').textContent=moves}$('#msg').textContent=nb?'New best! '+moves+' moves':'Cleared in '+moves+' moves';
+ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.3),i*120));if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<30;i++){const s=document.createElement('span');s.className='cf';s.textContent=['🎉','✨','🫧','⭐'][i%4];s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()*.8+'s';document.body.append(s);setTimeout(()=>s.remove(),3500)}}
+document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{n=+b.dataset.n;cols=+b.dataset.c;document.querySelectorAll('#lv button').forEach(x=>x.classList.toggle('on',x==b));deal()});
+$('#again').onclick=deal;deal();
+</script><script src="bg.js" data-mode="calm"></script></body></html>
