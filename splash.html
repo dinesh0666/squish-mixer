@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7a6cff"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>Splash Cards</title><meta name="description" content="Match colours and symbols, play action cards, and be first to empty your hand against 3 bots.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<style>
+main{max-width:640px;padding:46px 8px 12px!important;display:flex;flex-direction:column;min-height:100dvh}
+h2{margin:0 0 4px}
+:root{--cw:clamp(54px,17vw,74px)}
+.opps{display:flex;justify-content:center;gap:8px}
+.opp{background:var(--card);border:2px solid var(--rim);border-radius:18px;padding:6px 12px;min-width:84px;transition:.3s}
+.opp.turn{border-color:#ff6bb5;box-shadow:0 0 0 3px #ff6bb566,0 8px 18px #0002;transform:translateY(-3px)}
+.opp span{font-size:24px;display:block}.opp b{font-size:13px}.opp em{display:block;font:600 18px Fraunces,Georgia,serif;font-style:normal}
+.table{display:flex;justify-content:center;align-items:center;gap:22px;margin:18px 0 6px;position:relative}
+#dir{position:absolute;font-size:64px;opacity:.18;animation:rot 8s linear infinite;pointer-events:none}@keyframes rot{to{transform:rotate(360deg)}}
+.card{width:var(--cw);aspect-ratio:.7;border-radius:12px;position:relative;color:#fff;font:600 calc(var(--cw)*.5) Fraunces,Georgia,serif;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 6px 12px #0003;flex:none;padding:0;text-shadow:0 2px 3px #0003}
+.card i{position:absolute;font:800 11px Nunito,sans-serif;font-style:normal;top:3px;left:5px;line-height:1}.card i.br{top:auto;left:auto;bottom:3px;right:5px;transform:rotate(180deg)}
+.card.w{background:conic-gradient(#ff7a7a 0 25%,#ffd54a 0 50%,#52dba3 0 75%,#6fb3ff 0)}
+.card.back{background:linear-gradient(135deg,#3b2f6b,#6a3fa0);font-size:calc(var(--cw)*.2);letter-spacing:.5px}
+.card.back::before{content:'';position:absolute;inset:6px;border-radius:7px;border:2px dashed #fff5}
+#disc{transition:box-shadow .4s}
+.hand{display:flex;flex-wrap:wrap;gap:8px 6px;padding:22px 8px 8px;margin-top:auto;justify-content:center;--cw:var(--hw,clamp(54px,17vw,74px))}
+.hand .card{cursor:pointer;transition:transform .25s cubic-bezier(.3,1.6,.5,1),filter .2s}.hand .card.sel{outline:3px solid #fff;outline-offset:2px;transform:translateY(-22px)!important}
+.hand .card.ok{transform:translateY(-14px);box-shadow:0 0 0 3px #fff,0 0 14px 4px #fff9,0 8px 14px #0003}.hand .card:not(.ok){filter:brightness(.72) saturate(.8)}
+.hand .card:active{transform:translateY(-22px) scale(1.05)}
+.pulse{animation:pu 1s ease-in-out infinite}@keyframes pu{50%{transform:scale(1.08);box-shadow:0 0 0 4px #fff,0 0 18px 6px #ff6bb5aa}}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:sh .3s}
+#turn{align-self:center;margin:6px auto 0;padding:5px 16px;border-radius:99px;font-weight:800;background:var(--card);border:2px solid var(--rim);transition:.3s}#turn.me{background:#ff6bb5;color:#fff;border-color:#fff;animation:pu 1.4s ease-in-out infinite}
+.cl{font-weight:800;font-size:13px;margin-top:2px}.opp{position:relative}
+.bb{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:#fff;color:#27233a;border-radius:99px;padding:2px 10px;font:800 12px Nunito,sans-serif;white-space:nowrap;text-decoration:none;box-shadow:0 4px 10px #0003;animation:bp .3s cubic-bezier(.3,1.8,.5,1)}@keyframes bp{from{transform:translateX(-50%) scale(.3)}}
+#msg{min-height:26px;font:600 18px Fraunces,Georgia,serif;margin:4px 0}
+#splash{background:#ff6bb5;color:#fff;border-color:#fff;visibility:hidden;font-size:16px;padding:10px 22px}#splash.on{visibility:visible;animation:pu .5s infinite}
+.ov{position:fixed;inset:0;background:#1d1a2bcc;display:none;place-items:center;z-index:60}.ov.on{display:grid}
+.ov>div{background:var(--card);border-radius:28px;padding:22px 26px;border:2px solid var(--rim);max-width:300px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pick button{height:58px;border:3px solid #fff;color:#fff;font-size:20px;text-shadow:0 2px 3px #0004;border-radius:16px}
+.cf{position:fixed;top:-20px;font-size:26px;pointer-events:none;z-index:70;animation:fall 2.6s ease-in forwards}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style></head><body><a class="back" href="index.html">← Games</a><main>
+<h2>Splash Cards</h2><div class="opps" id="opps"></div>
+<div class="table"><i id="dir">⟳</i><button class="card back" id="deck" aria-label="Draw pile">SPLASH</button><div id="disc" class="card" aria-live="polite"></div></div>
+<div class="cl" id="cl"></div><div id="msg"></div><div class="turnb" id="turn"></div><div class="hand" id="hand"></div>
+<div class="row"><button id="splash">SPLASH!</button><button id="new">New game</button><button id="hb">How to play</button><button id="spd">Speed: Normal</button><button id="mute">Sound on</button></div></main>
+<div class="ov" id="pk"><div><h3 style="margin:0;font-family:Fraunces,Georgia,serif">Pick a colour</h3><div class="pick" id="pkb"></div></div></div>
+<div class="ov" id="how"><div style="text-align:left"><h3 style="margin:0 0 8px;font-family:Fraunces,Georgia,serif">How to play</h3><ul style="padding-left:18px;margin:0;line-height:1.55"><li>Match the top card by <b>colour</b>, <b>number</b> or <b>symbol</b>.</li><li>⊘ skips the next player, ⇄ reverses, +2 and +4 make the next player draw.</li><li><b>W</b> is wild: play it any time and pick the colour.</li><li>Nothing to play? Tap the draw pile.</li><li>One card left? Press <b>SPLASH!</b> fast or draw 2.</li><li>Keys: ← → pick, Enter play, D draw, S splash.</li></ul><div class="row"><button id="hx" class="on">Got it</button></div></div></div>
+<div class="ov" id="end"><div><h2 id="et" style="font-size:30px"></h2><p id="es"></p><div class="row"><button id="again" class="on">Play again</button></div></div></div>
+<script>
+const $=s=>document.querySelector(s),R=Math.random,ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const COL=[{n:'Coral',a:'#ff7a7a',b:'#ff4d6d',s:'▲'},{n:'Gold',a:'#ffd54a',b:'#ffa51f',s:'★'},{n:'Mint',a:'#52dba3',b:'#1fb98a',s:'●'},{n:'Sky',a:'#6fb3ff',b:'#6c7bff',s:'■'}],SYM={10:'⊘',11:'⇄',12:'+2',13:'W',14:'+4'},NAMES=['You','Mochi','Pip','Juno'],AV=['🙂','🐙','🦊','🐸'];
+let bubs=[],sel=-1,gid=0,SPD=1,deck,disc,hands,cur,dir,color,busy,over,drew,ac,muted=false,callT,called,wins=+ls.get('sc-w')||0,games=+ls.get('sc-g')||0;
+const lab=c=>c.v<10?c.v:SYM[c.v],topC=()=>disc[disc.length-1],nx=w=>(w+dir+4)%4,T=(f,ms)=>{const g0=gid;return setTimeout(()=>{if(g0==gid)f()},ms*SPD)},can=c=>c.c==4||c.c==color||c.v==topC().v&&topC().c<4;
+function tone(f,d=.12,v=.08,to){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
+function msg(t){$('#msg').textContent=t}
+function elCard(c,cls=''){const e=document.createElement(cls=='b'?'button':'div');e.className='card '+(c.c==4?'w':'');if(c.c<4)e.style.background='linear-gradient(145deg,'+COL[c.c].a+','+COL[c.c].b+')';
+ const s=c.c<4?COL[c.c].s:'';e.innerHTML='<i>'+lab(c)+s+'</i>'+lab(c)+'<i class="br">'+lab(c)+s+'</i>';e.setAttribute('aria-label',(c.c<4?COL[c.c].n+' ':'Wild ')+lab(c));return e}
+function build(){const d=[];for(let c=0;c<4;c++)for(let k=0;k<2;k++)for(let v=1;v<=12;v++)d.push({c,v});for(let k=0;k<4;k++){d.push({c:4,v:13});d.push({c:4,v:14})}return d.sort(()=>R()-.5)}
+function draw(w,n){for(let i=0;i<n;i++){if(!deck.length){const t=disc.pop();deck=disc.sort(()=>R()-.5);disc=[t]}hands[w].push(deck.pop())}}
+function newGame(){gid++;bubs=[];deck=build();disc=[];hands=[[],[],[],[]];for(let w=0;w<4;w++)draw(w,7);let c;do{c=deck.pop();if(c.v>9||c.c==4)deck.unshift(c);else break}while(1);disc.push(c);color=c.c;cur=0;dir=1;busy=false;over=0;drew=0;called=0;clearTimeout(callT);$('#splash').classList.remove('on');$('#end').classList.remove('on');msg('Your turn: match the colour or symbol');render();tone(520,.15)}
+function render(fr,drawn){hands[0].sort((a,b)=>a.c-b.c||a.v-b.v);
+ const m0=cur==0&&!busy&&!over,tb=$('#turn');tb.textContent=over?'Game over':m0?'Your turn · '+hands[0].length+(hands[0].length==1?' card':' cards'):'Waiting for '+NAMES[cur]+'…';tb.className='turnb'+(m0?' me':'');
+ $('#deck').innerHTML='SPLASH<small style="position:absolute;bottom:4px;font:800 11px Nunito,sans-serif;opacity:.85">'+deck.length+'</small>';$('#cl').innerHTML='In play: <span style="color:'+COL[color].b+'">'+COL[color].s+' '+COL[color].n+'</span>';
+ $('#opps').innerHTML=[1,2,3].map(w=>'<div class="opp'+(cur==w?' turn':'')+'" id="o'+w+'">'+(bubs[w]?'<s class="bb">'+bubs[w]+'</s>':'')+'<span>'+AV[w]+'</span><b>'+NAMES[w]+'</b><em>'+hands[w].length+'</em></div>').join('');
+ const d=$('#disc'),t=topC(),n=elCard(t);d.className=n.className;d.style.background=t.c<4?n.style.background:'';d.innerHTML=n.innerHTML;d.style.boxShadow='0 0 0 5px '+COL[color].a+',0 0 26px 6px '+COL[color].a+'99';$('#dir').textContent=dir>0?'⟳':'⟲';
+ const h=$('#hand');h.innerHTML='';sel=-1;const n0=hands[0].length;h.style.setProperty('--hw',n0<=7?'clamp(54px,17vw,74px)':n0<=12?'clamp(46px,13.5vw,62px)':'clamp(40px,11.5vw,54px)');const mine=cur==0&&!busy&&!over;hands[0].forEach((c,i)=>{const e=elCard(c);if(mine&&can(c))e.classList.add('ok');e.onclick=()=>tap(c,e);h.append(e)});
+ $('#deck').classList.toggle('pulse',mine&&!hands[0].some(can)||drew==1&&mine);
+ if(fr)d.animate([{transform:'translate('+(fr.left-d.getBoundingClientRect().left)+'px,'+(fr.top-d.getBoundingClientRect().top)+'px) rotate(-12deg) scale(.8)'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,1,.3,1)'});
+ if(drawn&&h.lastChild){const r=$('#deck').getBoundingClientRect(),l=h.lastChild.getBoundingClientRect();h.lastChild.animate([{transform:'translate('+(r.left-l.left)+'px,'+(r.top-l.top)+'px) scale(.8)'},{transform:'none'}],{duration:350,easing:'cubic-bezier(.2,1,.3,1)'})}}
+function play(w,i,cc,fr){const c=hands[w].splice(i,1)[0];disc.push(c);color=cc;if(w==0&&navigator.vibrate)navigator.vibrate(12);bubs=[];if(w)bubs[w]=c.v==10?'Skip!':c.v==11?'Reverse!':c.v==12?'+2!':c.v==14?'+4!':c.v==13?'Wild!':'';tone(c.c==4?700:480,.15,.09,c.c==4?1100:null);let skip=0;
+ if(c.v==10)skip=1;if(c.v==11){if(false)0;dir*=-1}if(c.v==12){draw(nx(w),2);skip=1;msg((NAMES[nx(w)])+' draws 2!')}if(c.v==14){draw(nx(w),4);skip=1;msg(NAMES[nx(w)]+' draws 4!')}
+ if(c.v==10)msg(NAMES[nx(w)]+' is skipped');if(c.v==11)msg('Direction reversed');if(c.v==13)msg(NAMES[w]+' picks '+COL[cc].n);
+ if(!hands[w].length){render(fr);return win(w)}
+ if(w==0&&hands[0].length==1){called=0;$('#splash').classList.add('on');const g0=gid;callT=setTimeout(()=>{if(!called&&g0==gid&&!over){draw(0,2);msg('You forgot to call SPLASH! +2 cards');$('#splash').classList.remove('on');tone(200,.3,.1);render()}},2600)}
+ cur=w;for(let k=0;k<=skip;k++)cur=nx(cur);render(fr);drew=0;T(turn,650)}
+function turn(){if(over)return;if(cur==0){busy=false;render();if(!hands[0].some(can))msg('No match: tap the draw pile');return}busy=true;render();T(ai,900)}
+function sc(c,h){if(c.c==4)return -5;const same=h.filter(x=>x.c==c.c).length;return(c.v>9?(hands[nx(cur)].length<=3?4:1.5):0)+same*.3+c.v*.02}
+function ai(){const w=cur,h=hands[w],pl=h.map((c,i)=>[c,i]).filter(x=>can(x[0]));
+ if(!pl.length){draw(w,1);const c=h[h.length-1];msg(NAMES[w]+' draws a card');render();if(can(c))T(()=>aiPlay(w,h.length-1),700);else{cur=nx(w);T(turn,700)}return}
+ pl.sort((a,b)=>sc(b[0],h)-sc(a[0],h));aiPlay(w,pl[0][1])}
+function aiPlay(w,i){const c=hands[w][i];let cc=c.c;if(c.c==4){const n=[0,0,0,0];hands[w].forEach(x=>x.c<4&&n[x.c]++);cc=n.indexOf(Math.max(...n))}if(c.c<4)msg(NAMES[w]+' plays '+COL[c.c].n+' '+lab(c));play(w,i,cc,$('#o'+w).getBoundingClientRect())}
+function tap(c,e){if(busy||over||cur!=0)return;if(!can(c)){e.classList.add('shake');tone(180,.15,.08);msg('Needs '+COL[color].n+' '+COL[color].s+' or a '+lab(topC())+' card');if(navigator.vibrate)navigator.vibrate(25);return}const i=hands[0].indexOf(c),fr=e.getBoundingClientRect();busy=true;
+ if(c.c==4){$('#pk').classList.add('on');window._pick=cc=>{$('#pk').classList.remove('on');play(0,i,cc,fr)}}else play(0,i,c.c,fr)}
+$('#deck').onclick=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(busy||over||cur!=0)return;
+ if(drew){drew=0;cur=nx(0);msg('You passed');busy=true;render();T(turn,500);return}
+ draw(0,1);drew=1;tone(330,.1,.07,500);const c=hands[0][hands[0].length-1];render(null,1);
+ if(!can(c)){msg('No match, turn passes');busy=true;T(()=>{drew=0;cur=nx(0);render();turn()},900)}else msg('Play the new card or tap the pile to pass')};
+$('#pkb').innerHTML=COL.map((c,i)=>'<button style="background:linear-gradient(145deg,'+c.a+','+c.b+')" data-c="'+i+'">'+c.s+' '+c.n+'</button>').join('');
+$('#pkb').onclick=e=>{const b=e.target.closest('button');if(b)window._pick(+b.dataset.c)};
+$('#splash').onclick=()=>{called=1;$('#splash').classList.remove('on');msg('SPLASH! One card left');tone(880,.2,.1,1320)};
+function win(w){over=1;busy=true;games++;if(w==0)wins++;ls.set('sc-w',wins);ls.set('sc-g',games);$('#et').textContent=w==0?'You win! 🎉':NAMES[w]+' wins!';$('#es').textContent='Record: '+wins+' wins in '+games+' games';$('#end').classList.add('on');
+ [523,659,784,1047].forEach((f,i)=>T(()=>tone(f,.3,.09),i*120));if(w==0&&!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<30;i++){const s=document.createElement('span');s.className='cf';s.textContent=['🎉','✨','🫧','⭐'][i%4];s.style.left=R()*100+'vw';s.style.animationDelay=R()*.8+'s';document.body.append(s);setTimeout(()=>s.remove(),3600)}}
+$('#new').onclick=$('#again').onclick=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();newGame()};
+$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+addEventListener('pointerdown',()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)()},{once:true});
+$('#hb').onclick=()=>$('#how').classList.add('on');$('#hx').onclick=()=>{$('#how').classList.remove('on');ls.set('sc-how','1')};
+$('#spd').onclick=e=>{SPD=SPD==1?.45:1;e.target.textContent='Speed: '+(SPD==1?'Normal':'Fast')};
+addEventListener('keydown',e=>{if($('#how').classList.contains('on')||$('#pk').classList.contains('on'))return;const k=e.key.toLowerCase(),oks=[...document.querySelectorAll('#hand .card.ok')];
+ if(k=='arrowright'||k=='arrowleft'){if(!oks.length)return;e.preventDefault();sel=(sel+(k=='arrowright'?1:-1)+oks.length)%oks.length;oks.forEach((c,i)=>c.classList.toggle('sel',i==sel))}
+ else if(k=='enter'){if(oks[sel])oks[sel].click()}else if(k=='d')$('#deck').click();else if(k=='s')$('#splash').click()});
+newGame();if(!ls.get('sc-how'))$('#how').classList.add('on');
+</script><script src="bg.js" data-mode="calm"></script></body></html>

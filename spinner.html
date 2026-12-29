@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fidget Spinner 3D</title><meta name="description" content="A 3D fidget spinner you can flick, with several models and a custom builder."><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7a6cff"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>Fidget Spinner 3D</title><meta name="description" content="A 3D fidget spinner you can flick, with several models and a custom builder."><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 #v{width:min(100%,54vh);aspect-ratio:1;touch-action:none;cursor:grab;display:block;margin:0 auto}
@@ -21,6 +21,7 @@
 <div class="row"><button id="boost">Boost</button><button id="mute">Sound on</button></div>
 <p style="opacity:.7;margin:6px">Drag around the spinner and let go to flick it.</p></main>
 <script>
+if(typeof THREE==='undefined'||!(()=>{try{const t=document.createElement('canvas');return t.getContext('webgl2')||t.getContext('webgl')}catch(e){return 0}})()){document.body.innerHTML='<main style="padding:70px 20px;text-align:center"><h2>3D is not available here</h2><p>Your browser blocked WebGL or the 3D library could not load. Check your connection, try Chrome or Safari, or play another game.</p><p><a href="index.html" style="font-weight:800;color:inherit">← Back to games</a></p></main>';throw new Error('WebGL or three.js unavailable')}
 const $=s=>document.querySelector(s),cv=$('#v'),rend=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),mob=matchMedia('(pointer:coarse)').matches,TAU=Math.PI*2;
 rend.setSize(mob?640:800,mob?640:800,false);rend.outputEncoding=THREE.sRGBEncoding;rend.toneMapping=THREE.ACESFilmicToneMapping;rend.toneMappingExposure=.8;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,50);cam.position.set(0,0,7.4);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7a6cff"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Squish: ASMR paint mixer</title>
 <meta name="claude:search" content="An ASMR colour mixing toy. Tap paint tubes to pour colours into a bowl, then drag to swirl and blend them with squishy sounds.">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
@@ -54,6 +54,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <div class="ctl"><button id="auto">Auto mix</button><button id="mute" aria-pressed="false">Sound on</button><button id="clear">Wash bowl</button></div>
 </main>
 <script>
+if(typeof THREE==='undefined'||!(()=>{try{const t=document.createElement('canvas');return t.getContext('webgl2')||t.getContext('webgl')}catch(e){return 0}})()){document.body.innerHTML='<main style="padding:70px 20px;text-align:center"><h2>3D is not available here</h2><p>Your browser blocked WebGL or the 3D library could not load. Check your connection, try Chrome or Safari, or play another game.</p><p><a href="index.html" style="font-weight:800;color:inherit">← Back to games</a></p></main>';throw new Error('WebGL or three.js unavailable')}
 const N=220,c=document.getElementById('c'),x=c.getContext('2d'),img=x.createImageData(N,N),out=document.getElementById('name');
 let d=new Float32Array(N*N*4),dirty=true,pours=0;const SRC=new Float32Array(N*N*4);
 const paints=[['Cherry','#e62e4d'],['Coral','#ff6f61'],['Tangerine','#ff8a1f'],['Mango','#ffb01f'],['Lemon','#fbd417'],['Lime','#b5d932'],['Leaf','#27a85a'],['Mint','#8fe3bd'],['Teal','#109c9a'],['Sky','#63c3f2'],['Ocean','#1e5ac8'],['Indigo','#3b359e'],['Grape','#7b3fb8'],['Lavender','#bda4ee'],['Magenta','#d82e92'],['Blush','#ffb3c7'],['Milk','#f8f6f2'],['Ink','#231f2e']];
