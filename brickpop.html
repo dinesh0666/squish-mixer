@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css"><title>Brick Pop</title><meta name="description">
+<style>main{max-width:440px;padding-top:46px!important}#cv{width:min(100%,64vh);aspect-ratio:360/520;display:block;margin:6px auto;border-radius:20px;touch-action:none;box-shadow:0 12px 30px #0004;background:#1d1a2b}
+.hud{display:flex;justify-content:space-between;font-weight:800;padding:0 10px}</style></head><body><a class="back" href="index.html">← Games</a><main><h2 style="margin:0">Brick Pop</h2>
+<div class="hud"><span>Score <b id="sc">0</b></span><span>Level <b id="lv">1</b></span><span id="li">♥♥♥</span><span>Hi <b id="hi">0</b></span></div>
+<canvas id="cv" aria-label="Brick Pop"></canvas><div class="row"><button id="mute">Sound on</button></div>
+<p style="opacity:.7;margin:4px">Drag to move the paddle (or ← →). Tap or Space to launch. Catch capsules: W wide · M multi-ball · S slow.</p></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),x=cv.getContext('2d'),VW=360,VH=520,S=Math.min(2,devicePixelRatio||1),R=Math.random,ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};cv.width=VW*S;cv.height=VH*S;x.scale(S,S);
+let pad,balls,bricks,caps,parts,score,lives,level,hi=+ls.get('bk-hi')||0,state='title',keys={},wide=0,slow=0,ac,muted=false,T0=performance.now();$('#hi').textContent=hi;
+function beep(f,d=.06,v=.06,ty='square'){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
+function build(){bricks=[];const rows=Math.min(8,4+level);for(let r=0;r<rows;r++)for(let c=0;c<8;c++){if((c*3+r*5+level)%11==0)continue;bricks.push({x:20+c*40,y:70+r*20,w:38,h:18,hp:r==0&&level>1?2:1,hue:(r*42+level*30)%360})}}
+function serve(){balls=[{x:pad.x,y:480,vx:0,vy:0,on:1}]}
+function init(){pad={x:180,w:70};score=0;lives=3;level=1;caps=[];parts=[];wide=slow=0;build();serve();ui()}
+function ui(){$('#sc').textContent=score;$('#lv').textContent=level;$('#li').textContent='♥'.repeat(Math.max(0,lives))}
+function launch(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(state=='title'||state=='over'){init();state='play'}balls.forEach(b=>{if(b.on){b.on=0;const a=-Math.PI/2+(R()-.5)*.6,s=320+level*18;b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s}})}
+function pw(b,k){if(k=='W'){wide=10;pad.w=110}if(k=='S')slow=8;if(k=='M'){const o=b.slice(0,2);o.forEach(p=>{if(p.on)return;[-.5,.5].forEach(d=>balls.push({x:p.x,y:p.y,vx:p.vx*Math.cos(d)-p.vy*Math.sin(d),vy:p.vx*Math.sin(d)+p.vy*Math.cos(d),on:0}))})}beep(900,.2,.08,'triangle')}
+function step(dt){if(state!='play')return;const sp=slow>0?.65:1;if(keys.ArrowLeft||keys.a)pad.x-=380*dt;if(keys.ArrowRight||keys.d)pad.x+=380*dt;pad.x=Math.max(pad.w/2,Math.min(VW-pad.w/2,pad.x));
+ if(wide>0&&(wide-=dt)<=0){wide=0;pad.w=70}if(slow>0)slow-=dt;
+ balls.forEach(b=>{if(b.on){b.x=pad.x;return}b.x+=b.vx*dt*sp;b.y+=b.vy*dt*sp;if(b.x<6){b.x=6;b.vx=Math.abs(b.vx);beep(300,.03)}if(b.x>VW-6){b.x=VW-6;b.vx=-Math.abs(b.vx);beep(300,.03)}if(b.y<6){b.y=6;b.vy=Math.abs(b.vy);beep(300,.03)}
+  if(b.vy>0&&b.y>=486&&b.y<=500&&Math.abs(b.x-pad.x)<pad.w/2+6){const k=(b.x-pad.x)/(pad.w/2),a=-Math.PI/2+k*1.05,s=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*s;b.vy=Math.sin(a)*s;b.y=486;beep(240,.05)}
+  for(const br of bricks){if(b.x+6>br.x&&b.x-6<br.x+br.w&&b.y+6>br.y&&b.y-6<br.y+br.h){const ox=Math.min(b.x+6-br.x,br.x+br.w-(b.x-6)),oy=Math.min(b.y+6-br.y,br.y+br.h-(b.y-6));if(ox<oy)b.vx*=-1;else b.vy*=-1;br.hp--;beep(500+br.y*2,.05);if(br.hp<=0){br.dead=1;score+=10*level;for(let i=0;i<8;i++)parts.push({x:br.x+19,y:br.y+9,vx:(R()-.5)*220,vy:(R()-.5)*220,t:0,h:br.hue});if(R()<.2)caps.push({x:br.x+19,y:br.y,k:'WMS'[R()*3|0]});ui()}break}}
+  bricks=bricks.filter(q=>!q.dead)});
+ const before=balls.length;balls=balls.filter(b=>b.y<VH+20);if(!balls.length){lives--;beep(110,.4,.1);ui();if(lives<=0){state='over';if(score>hi){hi=score;ls.set('bk-hi',hi);$('#hi').textContent=hi}}else{wide=0;pad.w=70;serve()}}
+ caps.forEach(c=>c.y+=130*dt);caps=caps.filter(c=>{if(c.y>484&&c.y<504&&Math.abs(c.x-pad.x)<pad.w/2+10){pw(balls,c.k);return 0}return c.y<VH+20});
+ parts=parts.filter(p=>(p.t+=dt)<.5);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+ if(!bricks.length){level++;score+=100;build();caps=[];serve();ui();beep(1046,.3,.08)}}
+function rr(X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+function draw(t){const g=x.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#2b2350');g.addColorStop(1,'#1d1a2b');x.fillStyle=g;x.fillRect(0,0,VW,VH);
+ x.fillStyle='#ffffff10';for(let i=0;i<VH;i+=4)x.fillRect(0,i,VW,1);
+ bricks.forEach(b=>{const gr=x.createLinearGradient(0,b.y,0,b.y+b.h);gr.addColorStop(0,'hsl('+b.hue+' 90% 68%)');gr.addColorStop(1,'hsl('+b.hue+' 80% 52%)');x.fillStyle=gr;rr(b.x,b.y,b.w,b.h,6);x.fill();x.fillStyle='#fff5';rr(b.x+4,b.y+3,b.w-8,4,2);x.fill();if(b.hp>1){x.strokeStyle='#fff';x.lineWidth=2;rr(b.x+1,b.y+1,b.w-2,b.h-2,6);x.stroke()}});
+ caps.forEach(c=>{x.fillStyle='#ffd23f';rr(c.x-13,c.y-8,26,16,8);x.fill();x.fillStyle='#27233a';x.font='800 12px Nunito,sans-serif';x.textAlign='center';x.fillText(c.k,c.x,c.y+4)});
+ parts.forEach(p=>{x.globalAlpha=1-p.t/.5;x.fillStyle='hsl('+p.h+' 90% 65%)';x.fillRect(p.x-2,p.y-2,4,4)});x.globalAlpha=1;
+ const pg=x.createLinearGradient(0,484,0,498);pg.addColorStop(0,'#fff');pg.addColorStop(1,'#8d7bff');x.fillStyle=pg;rr(pad.x-pad.w/2,486,pad.w,12,6);x.fill();
+ balls.forEach(b=>{x.fillStyle='#fff';x.shadowColor='#ffd23f';x.shadowBlur=12;x.beginPath();x.arc(b.x,b.y,6,0,6.3);x.fill();x.shadowBlur=0});
+ x.fillStyle='#fff';x.textAlign='center';x.font='800 22px Fraunces,Georgia,serif';
+ if(state=='title'){x.fillText('BRICK POP',VW/2,260);x.font='800 14px Nunito,sans-serif';x.fillText('Tap or press Space to start',VW/2,288)}
+ if(state=='over'){x.fillText('GAME OVER',VW/2,260);x.font='800 14px Nunito,sans-serif';x.fillText('Tap to try again',VW/2,288)}
+ if(state=='play'&&balls.some(b=>b.on)){x.font='800 14px Nunito,sans-serif';x.fillText('Tap to launch',VW/2,440)}}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.033,(t-T0)/1000);T0=t;step(dt);draw(t)}
+const px=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)*VW/r.width};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pad.x=px(e);launch()};cv.onpointermove=e=>{if(e.pressure>0||e.pointerType=='mouse')pad.x=px(e)};
+addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==' '||e.key=='Enter'){e.preventDefault();launch()}if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=0);
+$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+document.addEventListener('visibilitychange',()=>{T0=performance.now()});
+init();state='title';requestAnimationFrame(frame);
+</script><script src="bg.js" data-mode="calm"></script></body></html>

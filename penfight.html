@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pen Duel</title><meta name="description" content="Flick your pen across the desk and knock your rival's pen off the edge. First to 3 wins.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<style>
+main{max-width:560px;padding-top:46px!important}
+#cv{width:min(100%,62vh);aspect-ratio:360/560;display:block;margin:4px auto;border-radius:22px;touch-action:none;box-shadow:0 12px 30px #0004;cursor:grab;background:#3a3350}
+.hud{display:flex;justify-content:center;gap:12px;align-items:center}.hud .s{background:var(--card);border:2px solid var(--rim);border-radius:18px;padding:4px 16px;min-width:96px}.hud b{display:block;font:600 28px Fraunces,Georgia,serif}.hud small{font-weight:800;font-size:11px;opacity:.7}
+#tt{min-height:26px;font:600 18px Fraunces,Georgia,serif;margin:6px 0 0}
+</style></head><body><a class="back" href="index.html">← Games</a><main><h2 style="margin:0">Pen Duel</h2>
+<div class="hud"><div class="s"><small>YOU</small><b id="s0">0</b></div><div class="s"><small id="n1">CPU</small><b id="s1">0</b></div></div>
+<div id="tt"></div><canvas id="cv" aria-label="Pen duel desk"></canvas>
+<div class="row"><button id="m1" class="on">vs CPU</button><button id="m2">2 players</button><button id="nm">New match</button><button id="mute">Sound on</button></div>
+<p style="opacity:.7;margin:4px">Pull back from your pen and release to flick. Knock the other pen off the desk. First to 3.</p></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),x=cv.getContext('2d'),VW=360,VH=560,S=Math.min(2,devicePixelRatio||1);cv.width=VW*S;cv.height=VH*S;x.scale(S,S);
+const DK={x0:34,y0:84,x1:326,y1:500},L=110,RAD=9,H=L/2-RAD,I=1008,R=Math.random,PI=Math.PI;
+let pens=[],turn=0,first=1,mode='cpu',score=[0,0],st='aim',aim=null,fx=[],ac,muted=false,T0=performance.now(),mid=0;
+const mk=(i,px,py,a)=>({x:px,y:py,a,vx:0,vy:0,w:0,own:i,fall:0,col:i?['#ff7a7a','#c0392b']:['#6fa0ff','#2c5fd1']});
+function reset(){const m=mid;pens=[mk(0,150,432,-PI/2+(R()-.5)*1.2),mk(1,210,152,PI/2+(R()-.5)*1.2)];first=1-first;turn=first;st='aim';aim=null;tip();if(mode=='cpu'&&turn==1)setTimeout(()=>{if(m==mid)cpu()},900)}
+function tip(){$('#tt').textContent=st=='over'?(score[0]>score[1]?'You win the match! 🎉':(mode=='cpu'?'CPU wins the match':'Player 2 wins!')):mode=='cpu'?(turn?'CPU is aiming…':'Your flick: pull back and release'):'Player '+(turn+1)+': pull back and release'}
+function sfx(v){if(!ac||muted)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(260+Math.min(600,v),n);o.frequency.exponentialRampToValueAtTime(90,n+.09);g.gain.setValueAtTime(Math.min(.2,v/2500),n);g.gain.exponentialRampToValueAtTime(.001,n+.1);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+.12)}
+const ends=p=>[[p.x-Math.cos(p.a)*H,p.y-Math.sin(p.a)*H],[p.x+Math.cos(p.a)*H,p.y+Math.sin(p.a)*H]];
+function cs(p1,q1,p2,q2){const d1=[q1[0]-p1[0],q1[1]-p1[1]],d2=[q2[0]-p2[0],q2[1]-p2[1]],r=[p1[0]-p2[0],p1[1]-p2[1]],a=d1[0]*d1[0]+d1[1]*d1[1],e=d2[0]*d2[0]+d2[1]*d2[1],f=d2[0]*r[0]+d2[1]*r[1],c=d1[0]*r[0]+d1[1]*r[1],b=d1[0]*d2[0]+d1[1]*d2[1],den=a*e-b*b,cl=v=>Math.max(0,Math.min(1,v));
+ let s=den>1e-9?cl((b*f-c*e)/den):0,t=(b*s+f)/e;if(t<0){t=0;s=cl(-c/a)}else if(t>1){t=1;s=cl((b-c)/a)}return[[p1[0]+d1[0]*s,p1[1]+d1[1]*s],[p2[0]+d2[0]*t,p2[1]+d2[1]*t]]}
+function collide(A,B){const[a1,a2]=ends(A),[b1,b2]=ends(B),[c1,c2]=cs(a1,a2,b1,b2);let dx=c2[0]-c1[0],dy=c2[1]-c1[1],d=Math.hypot(dx,dy);if(d>=2*RAD)return;if(d<1e-6){dx=1;dy=0;d=1}
+ const nx=dx/d,ny=dy/d,pn=2*RAD-d;A.x-=nx*pn/2;A.y-=ny*pn/2;B.x+=nx*pn/2;B.y+=ny*pn/2;
+ const cx=(c1[0]+c2[0])/2,cy=(c1[1]+c2[1])/2,r1x=cx-A.x,r1y=cy-A.y,r2x=cx-B.x,r2y=cy-B.y,v1x=A.vx-A.w*r1y,v1y=A.vy+A.w*r1x,v2x=B.vx-B.w*r2y,v2y=B.vy+B.w*r2x,vn=(v2x-v1x)*nx+(v2y-v1y)*ny;if(vn>=0)return;
+ const k1=r1x*ny-r1y*nx,k2=r2x*ny-r2y*nx,j=-1.65*vn/(2+k1*k1/I+k2*k2/I);A.vx-=j*nx;A.vy-=j*ny;A.w-=k1*j/I;B.vx+=j*nx;B.vy+=j*ny;B.w+=k2*j/I;
+ sfx(-vn);for(let i=0;i<Math.min(8,-vn/60|0);i++)fx.push({x:cx,y:cy,vx:(R()-.5)*240,vy:(R()-.5)*240,t:0})}
+function flick(p,gx,gy,ang,pw){const sp=140+pw*760,Jx=Math.cos(ang)*sp,Jy=Math.sin(ang)*sp;p.vx+=Jx;p.vy+=Jy;p.w+=((gx-p.x)*Jy-(gy-p.y)*Jx)/I*.7;st='move';aim=null;sfx(sp/2)}
+function cpu(){if(st!='aim'||turn!=1||mode!='cpu')return;const p=pens[1],t=pens[0],dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);flick(p,p.x+(R()-.5)*20*Math.cos(p.a+PI/2),p.y+(R()-.5)*20*Math.sin(p.a+PI/2),Math.atan2(dy,dx)+(R()-.5)*.3,Math.max(.5,Math.min(1,.5+d/650)));tip()}
+function endRound(win){score[win]++;$('#s0').textContent=score[0];$('#s1').textContent=score[1];const m=mid;if(score[win]>=3){st='over';if(win==0&&mode=='cpu'){try{localStorage.setItem('pf-w',(+localStorage.getItem('pf-w')||0)+1)}catch(e){}}tip();return}st='round';$('#tt').textContent=(win==0?'Point to you!':mode=='cpu'?'Point to CPU':'Point to Player 2');setTimeout(()=>{if(m==mid)reset()},1400)}
+function step(dt){if(st=='over'||st=='round'&&!pens.some(p=>p.fall))return;
+ for(let k=0;k<4;k++){const h=dt/4;pens.forEach(p=>{p.x+=p.vx*h;p.y+=p.vy*h;p.a+=p.w*h;const f=Math.exp(-1.7*h),g=Math.exp(-2.4*h);p.vx*=f;p.vy*=f;p.w*=g});if(!pens[0].fall&&!pens[1].fall)collide(pens[0],pens[1])}
+ pens.forEach(p=>{if(!p.fall&&(p.x<DK.x0||p.x>DK.x1||p.y<DK.y0||p.y>DK.y1)){p.fall=.001;sfx(60)}if(p.fall){p.fall+=dt;if(p.fall>.9&&st!='round'){const w=1-p.own;st='round';endRound(w)}}});
+ if(st=='move'&&!pens.some(p=>p.fall)&&pens.every(p=>Math.hypot(p.vx,p.vy)<7&&Math.abs(p.w)<.35)){turn=1-turn;st='aim';tip();const m=mid;if(mode=='cpu'&&turn==1)setTimeout(()=>{if(m==mid)cpu()},800)}}
+function rr(X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+function drawPen(p,sh){x.save();x.translate(p.x+(sh?4:0),p.y+(sh?6:0));x.rotate(p.a);const sc=p.fall?Math.max(.02,1-p.fall*1.1):1;x.scale(sc,sc);
+ if(sh){x.fillStyle='#0003';rr(-L/2,-RAD,L,RAD*2,RAD);x.fill()}else{const g=x.createLinearGradient(0,-RAD,0,RAD);g.addColorStop(0,'#fff8');g.addColorStop(.35,p.col[0]);g.addColorStop(1,p.col[1]);x.fillStyle=g;rr(-L/2,-RAD,L-16,RAD*2,RAD);x.fill();
+  x.fillStyle='#e8e8ee';x.beginPath();x.moveTo(L/2-22,-RAD+1);x.lineTo(L/2-6,-3);x.lineTo(L/2-6,3);x.lineTo(L/2-22,RAD-1);x.fill();x.fillStyle='#27233a';x.fillRect(L/2-9,-2.5,9,5);
+  x.fillStyle='#fff9';rr(-L/2+12,-RAD+2,L-50,3,1.5);x.fill();x.fillStyle=p.col[1];rr(-L/2+6,-RAD-3,26,5,2.5);x.fill();x.fillStyle='#ffffff55';x.fillRect(-L/2+30,-RAD,3,RAD*2)}x.restore()}
+function draw(t){x.fillStyle='#3a3350';x.fillRect(0,0,VW,VH);x.fillStyle='#0004';rr(DK.x0-6,DK.y0-2,DK.x1-DK.x0+12,DK.y1-DK.y0+16,22);x.fill();
+ const g=x.createLinearGradient(0,DK.y0,0,DK.y1);g.addColorStop(0,'#dfa46a');g.addColorStop(1,'#c58a52');x.fillStyle=g;rr(DK.x0,DK.y0,DK.x1-DK.x0,DK.y1-DK.y0,18);x.fill();
+ x.save();rr(DK.x0,DK.y0,DK.x1-DK.x0,DK.y1-DK.y0,18);x.clip();x.strokeStyle='#8a5a2a22';x.lineWidth=1;for(let i=0;i<22;i++){x.beginPath();const y=DK.y0+i*19;x.moveTo(DK.x0,y);x.bezierCurveTo(120,y+8,240,y-8,DK.x1,y+3);x.stroke()}
+ x.translate(180,292);x.rotate(-.06);x.fillStyle='#fffdf5';x.fillRect(-100,-150,200,300);x.strokeStyle='#8fb7ee';x.lineWidth=1;for(let i=-6;i<=7;i++){x.beginPath();x.moveTo(-100,i*20);x.lineTo(100,i*20);x.stroke()}x.strokeStyle='#ff8a8a';x.beginPath();x.moveTo(-70,-150);x.lineTo(-70,150);x.stroke();x.restore();
+ x.fillStyle='#0003';x.fillRect(DK.x0,DK.y0,DK.x1-DK.x0,3);
+ pens.forEach(p=>drawPen(p,1));pens.forEach(p=>drawPen(p,0));
+ if(st=='aim'&&!aim&&!(mode=='cpu'&&turn==1)){const p=pens[turn];x.strokeStyle='#fff';x.globalAlpha=.5+.4*Math.sin(t/200);x.lineWidth=3;x.beginPath();x.arc(p.x,p.y,L/2+4,0,6.3);x.setLineDash([6,8]);x.stroke();x.setLineDash([]);x.globalAlpha=1}
+ if(aim){const pl=Math.hypot(aim.gx-aim.px,aim.gy-aim.py),ang=Math.atan2(aim.gy-aim.py,aim.gx-aim.px),pw=Math.min(1,pl/110);x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([2,7]);x.lineCap='round';x.beginPath();x.moveTo(aim.gx,aim.gy);x.lineTo(aim.gx+Math.cos(ang)*(60+pw*140),aim.gy+Math.sin(ang)*(60+pw*140));x.stroke();x.setLineDash([]);
+  x.strokeStyle='#ffd23f';x.lineWidth=5;x.beginPath();x.moveTo(aim.gx,aim.gy);x.lineTo(aim.px,aim.py);x.stroke();x.fillStyle='#ffd23f';x.beginPath();x.arc(aim.gx,aim.gy,5,0,6.3);x.fill();x.fillStyle='#fff';x.font='800 13px Nunito,sans-serif';x.textAlign='center';x.fillText('POWER '+Math.round(pw*100)+'%',aim.px,aim.py-14)}
+ fx=fx.filter(q=>(q.t+=.016)<.4);fx.forEach(q=>{q.x+=q.vx*.016;q.y+=q.vy*.016;x.globalAlpha=1-q.t/.4;x.fillStyle='#fff';x.fillRect(q.x-2,q.y-2,4,4)});x.globalAlpha=1;
+ x.fillStyle='#fff';x.font='800 13px Nunito,sans-serif';x.textAlign='center';x.fillText('DESK EDGE: knock a pen off to score',VW/2,56)}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.033,(t-T0)/1000);T0=t;step(dt);draw(t)}
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height]};
+cv.onpointerdown=e=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(st!='aim'||(mode=='cpu'&&turn==1))return;const[mx,my]=pt(e),p=pens[turn],[a,b]=ends(p),dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((mx-a[0])*dx+(my-a[1])*dy)/(dx*dx+dy*dy))),gx=a[0]+dx*t,gy=a[1]+dy*t;
+ if(Math.hypot(mx-gx,my-gy)>50)return;cv.setPointerCapture(e.pointerId);aim={gx,gy,px:mx,py:my}};
+cv.onpointermove=e=>{if(!aim)return;[aim.px,aim.py]=pt(e)};
+cv.onpointerup=cv.onpointercancel=()=>{if(!aim)return;const pl=Math.hypot(aim.gx-aim.px,aim.gy-aim.py);if(pl<14){aim=null;return}flick(pens[turn],aim.gx,aim.gy,Math.atan2(aim.gy-aim.py,aim.gx-aim.px),Math.min(1,pl/110));tip()};
+function nm(){mid++;score=[0,0];$('#s0').textContent=0;$('#s1').textContent=0;first=1;reset()}
+$('#nm').onclick=nm;$('#m1').onclick=()=>{mode='cpu';$('#m1').classList.add('on');$('#m2').classList.remove('on');$('#n1').textContent='CPU';nm()};$('#m2').onclick=()=>{mode='2p';$('#m2').classList.add('on');$('#m1').classList.remove('on');$('#n1').textContent='PLAYER 2';nm()};
+$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+reset();requestAnimationFrame(frame);
+</script><script src="bg.js" data-mode="calm"></script></body></html>

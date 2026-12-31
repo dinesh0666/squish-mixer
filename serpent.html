@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css"><title>Pixel Serpent</title><meta name="description">
+<style>
+main{max-width:420px;padding-top:46px!important}
+.dev{width:min(92vw,330px);margin:8px auto;background:linear-gradient(160deg,#5a5f78,#2b2f3f);border-radius:34px 34px 46px 46px;padding:20px 18px 24px;box-shadow:0 18px 36px #0005,inset 0 2px 0 #fff3}
+.lcd{background:#c3d3a4;border-radius:10px;padding:8px;box-shadow:inset 0 0 16px #5d7a4a99,inset 0 0 0 3px #7f9468}
+.top{display:flex;justify-content:space-between;font:800 13px 'Courier New',monospace;color:#2c3a28;margin-bottom:4px}
+#g{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;touch-action:none}
+.dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px;justify-content:center;margin-top:18px}
+.dp button{width:56px;height:56px;border-radius:14px;background:#454a60;color:#dfe3f0;border:0;font-size:22px;padding:0;box-shadow:0 4px 0 #1d2030}.dp button:active{transform:translateY(3px);box-shadow:none}
+</style></head><body><a class="back" href="index.html">← Games</a><main><h2 style="margin:0">Pixel Serpent</h2>
+<div class="dev"><div class="lcd"><div class="top"><span>SCORE <b id="sc">0</b></span><span>HI <b id="hi">0</b></span></div><canvas id="g" width="240" height="240" aria-label="Pixel Serpent screen"></canvas></div>
+<div class="dp"><i></i><button data-d="0,-1" aria-label="Up">▲</button><i></i><button data-d="-1,0" aria-label="Left">◀</button><button id="go" aria-label="Start or pause" style="border-radius:50%;font-size:13px">OK</button><button data-d="1,0" aria-label="Right">▶</button><i></i><button data-d="0,1" aria-label="Down">▼</button><i></i></div></div>
+<div class="row"><button id="wr">Walls: solid</button><button id="mute">Sound on</button></div>
+<p style="opacity:.7;margin:4px">Arrows, WASD, swipe or the pad. Eat pixels, grab the blinking bonus, don't bite yourself.</p></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#g'),x=cv.getContext('2d'),N=20,C=12,R=Math.random,ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let sn,dir,q,food,bonus,score,hi=+ls.get('sr-hi')||0,state='title',wrap=false,eaten=0,tm,ac,muted=false,blink=0;$('#hi').textContent=hi;
+function beep(f,d=.07,v=.05){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
+function init(){sn=[[10,10],[9,10],[8,10]];dir=[1,0];q=[];score=0;eaten=0;bonus=null;spawn();$('#sc').textContent=0}
+function free(p){return!sn.some(s=>s[0]==p[0]&&s[1]==p[1])}
+function spawn(){do{food=[R()*N|0,R()*N|0]}while(!free(food)||(bonus&&bonus.p[0]==food[0]&&bonus.p[1]==food[1]))}
+function tick(){if(state!='play')return;const d=q.length?q.shift():dir;if(d[0]!=-dir[0]||d[1]!=-dir[1])dir=d;let h=[sn[0][0]+dir[0],sn[0][1]+dir[1]];
+ if(wrap){h=[(h[0]+N)%N,(h[1]+N)%N]}else if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N)return die();
+ const eat=h[0]==food[0]&&h[1]==food[1];if(sn.slice(0,eat?sn.length:-1).some(s=>s[0]==h[0]&&s[1]==h[1]))return die();sn.unshift(h);
+ if(eat){score+=10;eaten++;beep(880);spawn();if(eaten%5==0)bonus={p:(()=>{let p;do{p=[R()*N|0,R()*N|0]}while(!free(p));return p})(),t:40}}else sn.pop();
+ if(bonus){if(h[0]==bonus.p[0]&&h[1]==bonus.p[1]){score+=40;beep(1200,.15);bonus=null}else if(--bonus.t<=0)bonus=null}
+ $('#sc').textContent=score;draw();tm=setTimeout(tick,Math.max(65,150-score*.5))}
+function die(){state='over';beep(120,.4,.08);if(score>hi){hi=score;ls.set('sr-hi',hi);$('#hi').textContent=hi}blink=0;draw()}
+function cell(X,Y,c,i=1){x.fillStyle=c;x.fillRect(X*C+i,Y*C+i,C-2*i,C-2*i)}
+function draw(t=0){x.fillStyle='#c3d3a4';x.fillRect(0,0,240,240);for(let i=0;i<N;i++)for(let j=0;j<N;j++)cell(i,j,'#b9c99a',4);
+ if(!(state=='over'&&Math.floor(t/250)%2)){sn.forEach((s,i)=>cell(s[0],s[1],'#2c3a28',i?1:0))}
+ cell(food[0],food[1],'#2c3a28',3);x.fillStyle='#c3d3a4';x.fillRect(food[0]*C+5,food[1]*C+5,2,2);
+ if(bonus&&Math.floor(t/150)%2){cell(bonus.p[0],bonus.p[1],'#2c3a28',0);x.fillStyle='#c3d3a4';x.fillRect(bonus.p[0]*C+3,bonus.p[1]*C+3,6,6)}
+ x.fillStyle='#2c3a28';x.font='bold 18px "Courier New",monospace';x.textAlign='center';
+ if(state=='title'){x.fillText('PIXEL SERPENT',120,100);x.font='bold 13px "Courier New",monospace';x.fillText('PRESS OK / ANY KEY',120,128)}
+ if(state=='over'){x.fillText('GAME OVER',120,110);x.font='bold 13px "Courier New",monospace';x.fillText('OK TO RETRY',120,134)}
+ if(state=='pause'){x.fillText('PAUSED',120,120)}}
+function steer(d){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(state=='title'||state=='over'){init();state='play';tick()}else if(state=='pause'){state='play';tick()}if(state=='play'){const l=q.length?q[q.length-1]:dir;if((d[0]!=-l[0]||d[1]!=-l[1])&&q.length<3)q.push(d)}}
+function toggle(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(state=='play'){state='pause';clearTimeout(tm);draw()}else if(state=='pause'){state='play';tick()}else{init();state='play';tick()}}
+const KM={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+addEventListener('keydown',e=>{const d=KM[e.key];if(d){e.preventDefault();steer(d)}else if(e.key==' '||e.key=='Enter'){e.preventDefault();toggle()}});
+document.querySelectorAll('.dp [data-d]').forEach(b=>b.onclick=()=>steer(b.dataset.d.split(',').map(Number)));$('#go').onclick=toggle;
+let sx,sy;cv.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});cv.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.hypot(dx,dy)<20)return toggle();steer(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state=='play'){state='pause';clearTimeout(tm);draw()}});
+$('#wr').onclick=e=>{wrap=!wrap;e.target.textContent='Walls: '+(wrap?'wrap':'solid')};$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+init();(function loop(t){requestAnimationFrame(loop);if(state!='play')draw(t)})(0);
+</script><script src="bg.js" data-mode="calm"></script></body></html>
