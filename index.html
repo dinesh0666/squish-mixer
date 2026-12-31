@@ -41,6 +41,9 @@ main.hero{max-width:880px;padding:54px 14px 36px}
 .fl{transform-origin:71px 49px;animation:flp 3.4s ease-in-out infinite}@keyframes flp{0%,40%{transform:scaleX(1)}50%{transform:scaleX(.05)}60%,100%{transform:scaleX(1)}}
 .hp{transform-origin:50px 84px;animation:hop 1.5s ease-in-out infinite}@keyframes hop{0%,100%{transform:scale(1.12,.84)}35%{transform:translateY(-16px) scale(.92,1.12)}70%{transform:translateY(0) scale(1.06,.92)}}
 .fn{transform-origin:50px 88px;animation:fnw 3s ease-in-out infinite}@keyframes fnw{50%{transform:rotate(7deg)}}
+.pa{transform-origin:50px 40px;animation:pa 1.6s ease-in-out infinite}.pb{transform-origin:50px 62px;animation:pb 1.6s ease-in-out infinite}@keyframes pa{0%,100%{transform:translateX(-8px) rotate(-5deg)}50%{transform:translateX(7px) rotate(3deg)}}@keyframes pb{0%,100%{transform:translateX(8px) rotate(5deg)}50%{transform:translateX(-7px) rotate(-3deg)}}
+.sn{animation:sw 2s ease-in-out infinite}@keyframes sw{50%{transform:translateX(6px)}}.fd{animation:bk .8s steps(1) infinite}@keyframes bk{50%{opacity:0}}
+.bl{animation:bl2 1.4s ease-in-out infinite}@keyframes bl2{50%{transform:translate(18px,-26px)}}.pe{animation:pbo 1s steps(1) infinite}@keyframes pbo{50%{transform:translateY(-4px)}}
 #snd{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:5}
 @media(max-width:420px){.tile h2{font-size:19px}.big h2{font-size:26px}}
 </style></head><body>

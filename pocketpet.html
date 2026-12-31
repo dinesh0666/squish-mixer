@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pocket Pet</title><meta name="description" content="Hatch and raise a pocket-egg pet. It keeps living while you are away.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css">
+<style>
+main{max-width:420px;padding-top:46px!important}
+.egg{width:min(86vw,320px);margin:10px auto;background:radial-gradient(circle at 35% 25%,#ffd6ec,#c58cff 55%,#7a6cff);border-radius:50% 50% 50% 50%/58% 58% 42% 42%;padding:46px 34px 54px;box-shadow:0 20px 40px #0005,inset -10px -14px 26px #0003,inset 8px 10px 20px #fff6}
+.lcd{background:#c3d3a4;border-radius:14px;padding:8px;box-shadow:inset 0 0 18px #5d7a4a99,inset 0 0 0 3px #7f9468}
+#g{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block}
+.st{display:flex;justify-content:space-around;font:800 11px 'Courier New',monospace;color:#2c3a28;margin-bottom:4px}.st i{font-style:normal}
+.bt{display:flex;justify-content:center;gap:14px;margin-top:22px}
+.bt button{width:62px;height:62px;border-radius:50%;padding:0;border:0;color:#fff;font-size:12px;background:radial-gradient(circle at 35% 30%,#ffe27a,#ff8a4c);box-shadow:0 5px 0 #a84a1c,0 8px 12px #0004}.bt button:active{transform:translateY(4px);box-shadow:0 1px 0 #a84a1c}
+#mg{min-height:24px;font:600 17px Fraunces,Georgia,serif;margin-top:10px}
+</style></head><body><a class="back" href="index.html">← Games</a><main><h2 style="margin:0">Pocket Pet</h2>
+<div class="egg"><div class="lcd"><div class="st"><span>FOOD <i id="h"></i></span><span>FUN <i id="j"></i></span><span>CLEAN <i id="c"></i></span></div><canvas id="g" width="64" height="64" aria-label="Pet screen"></canvas></div>
+<div class="bt"><button id="bf">FEED</button><button id="bp">PLAY</button><button id="bc">CLEAN</button><button id="bl">LIGHTS</button></div></div>
+<div id="mg"></div><div class="row"><button id="mute">Sound on</button><button id="rs">New egg</button></div>
+<p style="opacity:.7;margin:4px">Your pet keeps living while you are away. Come back and look after it. It never dies, it just gets sad.</p></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#g'),x=cv.getContext('2d'),R=Math.random,KEY='pp1',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let P=null;try{P=JSON.parse(ls.get(KEY))}catch(e){}
+const fresh=()=>({born:Date.now(),t:Date.now(),h:70,j:70,c:100,poop:0,sleep:0});P=P&&P.born?P:fresh();
+let ac,muted=false,an=null,fr=0,px=32,pd=1,say='';
+const save=()=>ls.set(KEY,JSON.stringify(P)),cl=v=>Math.max(0,Math.min(100,v)),age=()=>(Date.now()-P.born)/60000,stage=()=>age()<.25?0:age()<60?1:age()<360?2:3;
+function catchup(){const m=Math.min(4320,(Date.now()-P.t)/60000),k=P.sleep?.3:1;P.h=cl(P.h-.35*m*k);P.j=cl(P.j-.3*m*k);P.c=cl(P.c-.2*m*k-P.poop*.1*m);if(!P.sleep)P.poop=Math.min(3,P.poop+Math.floor(m/25*(P.h>15?1:.3)));P.t=Date.now();save()}
+function beep(f,d=.08,v=.05){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
+function msg(t){say=t;$('#mg').textContent=t}
+const bar=v=>'■'.repeat(Math.round(v/20))+'□'.repeat(5-Math.round(v/20));
+function px_(X,Y,w=1,h=1){x.fillRect(Math.round(X),Math.round(Y),w,h)}
+function blob(cx,cy,rx,ry){for(let y=-ry;y<=ry;y++)for(let X=-rx;X<=rx;X++)if(X*X/(rx*rx)+y*y/(ry*ry)<=1)px_(cx+X,cy+y)}
+function draw(){fr++;x.fillStyle='#c3d3a4';x.fillRect(0,0,64,64);x.fillStyle='#2c3a28';
+ for(let i=0;i<64;i+=2)px_(i,60,1,1);const s=stage(),mood=(P.h+P.j+P.c)/3,sad=mood<35,happy=mood>65&&!P.sleep;
+ if(s==0){const w=Math.round(Math.sin(fr/2)*1.5);blob(32+w,38,10,13);x.fillStyle='#c3d3a4';for(let i=0;i<5;i++)px_(26+w+i*2,34+(i%2)*3,1,1);x.fillStyle='#2c3a28';if(age()>.15)px_(30,44,5,1)}
+ else{const R_=[0,9,12,15][s],bob=Math.round(Math.abs(Math.sin(fr/2))*(P.sleep?0:2)),y=48-R_-bob;
+  if(!P.sleep&&fr%12==0)pd=R()<.3?-pd:pd;if(!P.sleep&&!an)px=Math.max(R_+4,Math.min(60-R_,px+pd*(fr%2)*2));
+  blob(px,y,R_,Math.round(R_*.9));if(s>=2){px_(px-R_+2,y-R_+1,3,3);px_(px+R_-4,y-R_+1,3,3)}if(s==3){px_(px,y-R_-4,1,4);px_(px-1,y-R_-6,3,2)}
+  x.fillStyle='#c3d3a4';const ey=y-Math.round(R_*.25);
+  if(P.sleep){px_(px-R_/2,ey,3,1);px_(px+R_/2-2,ey,3,1)}else{px_(px-R_/2,ey-1,2,3);px_(px+R_/2-1,ey-1,2,3)}
+  const my=y+Math.round(R_*.35);if(an&&an.k=='feed'&&an.t%2)px_(px-2,my-1,5,3);else if(happy){px_(px-3,my,1,1);px_(px-2,my+1,5,1);px_(px+3,my,1,1)}else if(sad){px_(px-3,my+1,1,1);px_(px-2,my,5,1);px_(px+3,my+1,1,1)}else px_(px-2,my,5,1);
+  if(P.sleep&&fr%6<4){x.fillStyle='#2c3a28';x.font='8px monospace';x.fillText('z',px+R_,y-R_);x.fillText('Z',px+R_+4,y-R_-5)}x.fillStyle='#2c3a28'}
+ for(let i=0;i<P.poop;i++){const X=6+i*9;blob(X+2,57,2,2);px_(X+1,53,2,2)}
+ if(an&&an.k=='feed'){x.fillStyle='#2c3a28';px_(30+an.t%3,10+an.t*4,4,4)}if(an&&an.k=='play'){x.fillStyle='#2c3a28';for(let i=0;i<3;i++)px_(10+i*20,8+((fr+i*2)%4)*2,3,3)}
+ x.fillStyle='#2c3a28';if(P.h<30&&fr%4<2){px_(4,6,4,4);px_(5,10,2,2)}if(P.j<30&&fr%4>1){px_(54,6,2,2);px_(57,6,2,2);px_(54,8,5,2);px_(55,10,3,1)}
+ if(P.c<30&&fr%3==0){px_(50,20+(fr%6),1,1);px_(14,24,1,1)}
+ if(P.sleep){x.fillStyle='#2c3a2866';x.fillRect(0,0,64,64)}
+ $('#h').textContent=bar(P.h);$('#j').textContent=bar(P.j);$('#c').textContent=bar(P.c)}
+function act(k){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();catchup();if(stage()==0){msg('Shh, the egg is not ready yet…');beep(200);return}
+ if(P.sleep&&k!='l'){msg('Zzz… turn the lights on first');return}
+ if(k=='f'){if(P.h>92){msg('Not hungry!');beep(180);return}P.h=cl(P.h+30);an={k:'feed',t:0,n:8};msg('Yum!');beep(660,.12)}
+ if(k=='p'){P.j=cl(P.j+28);P.h=cl(P.h-6);an={k:'play',t:0,n:10};msg('Wheee!');beep(880,.1);setTimeout(()=>beep(1100,.1),120)}
+ if(k=='c'){if(!P.poop&&P.c>90){msg('Already squeaky clean');return}P.poop=0;P.c=100;msg('Squeaky clean!');beep(1000,.2)}
+ if(k=='l'){P.sleep=P.sleep?0:1;msg(P.sleep?'Goodnight…':'Good morning!');beep(P.sleep?300:700,.2)}
+ save()}
+$('#bf').onclick=()=>act('f');$('#bp').onclick=()=>act('p');$('#bc').onclick=()=>act('c');$('#bl').onclick=()=>act('l');
+$('#mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'Sound off':'Sound on'};
+$('#rs').onclick=()=>{if(confirm('Start over with a new egg? Your current pet will be gone.')){P=fresh();save();msg('A new egg!')}};
+setInterval(()=>{if(an&&++an.t>=an.n)an=null;draw()},250);setInterval(()=>{catchup()},20000);
+catchup();const m=stage();msg(m==0?'An egg! Wait a few seconds…':(P.h<30||P.j<30||P.c<30)?'Your pet missed you. Take care of it!':'Welcome back!');draw();
+let was0=stage()==0;setInterval(()=>{if(was0&&stage()>0){was0=false;msg('It hatched! 🎉');beep(660,.15);setTimeout(()=>beep(990,.2),160)}},500);
+</script><script src="bg.js" data-mode="calm"></script></body></html>
